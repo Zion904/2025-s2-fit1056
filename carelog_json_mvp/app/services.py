@@ -77,3 +77,40 @@ def logs_in_range(db_path: str, start_date: str, end_date: str) -> list:
     if start_date > end_date:
         raise ValidationError("start_date must be <= end_date")
     return repo.list_logs_by_date_range(db_path, start_date, end_date)
+
+
+def _filter_visibility(logs: list, public_only: bool = False, require_consent: bool = True) -> list:
+    """
+    Filter logs by consent and visibility scope.
+    - require_consent=True: hide logs where consent_obtained is False
+    - public_only=True: keep only logs with visibility_scope == 'public_demo'
+      (authorised view should pass public_only=False to see all consented logs)
+    """
+    result = []
+    for lg in logs:
+        if require_consent and not bool(lg.get("consent_obtained", False)):
+            continue
+        if public_only and (lg.get("visibility_scope") != "public_demo"):
+            continue
+        result.append(lg)
+    return result
+
+def visible_logs_for_patient(db_path: str, patient_id: str,
+                             public_only: bool = False,
+                             require_consent: bool = True) -> list:
+    """repo -> filter -> return"""
+    logs = repo.list_logs_for_patient(db_path, patient_id)
+    return _filter_visibility(logs, public_only=public_only, require_consent=require_consent)
+
+def visible_logs_in_range(db_path: str, start_date: str, end_date: str,
+                          public_only: bool = False,
+                          require_consent: bool = True,
+                          patient_id: str | None = None) -> list:
+    """
+    Date range + optional patient filter + visibility.
+    Reuses logs_in_range() for date validation.
+    """
+    logs = logs_in_range(db_path, start_date, end_date)  # will validate dates
+    if patient_id is not None:
+        logs = [lg for lg in logs if lg.get("patient_id") == patient_id]
+    return _filter_visibility(logs, public_only=public_only, require_consent=require_consent)
