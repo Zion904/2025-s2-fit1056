@@ -1,0 +1,56 @@
+{
+  "patients": [
+    {
+      "id": "pt_ab3a4609",
+      "name": "Alice Johnson",
+      "age": 72,
+      "cultural_notes": "Prefers quiet mornings",
+      "created_at": "2025-09-20T23:41:11Z",
+      "updated_at": "2025-09-20T23:41:11Z"
+    },
+    {
+      "id": "pt_71faa002",
+      "name": "Bob Lee",
+      "age": 55,
+      "cultural_notes": "Indigenous cultural considerations",
+      "created_at": "2025-09-20T23:41:11Z",
+      "updated_at": "2025-09-20T23:41:11Z"
+    }
+  ],
+  "logs": [
+    {
+      "id": "log_8bedf530",
+      "patient_id": "pt_ab3a4609",
+      "recorded_by": "Nurse Kim",
+      "log_date": "2025-09-20",
+      "mood": "neutral",
+      "eating": "normal",
+      "pain_level": 3,
+      "diagnoses": [
+        "hypertension"
+      ],
+      "story_notes": "Talked about family visiting next week.",
+      "consent_obtained": true,
+      "visibility_scope": "authorised_only",
+      "created_at": "2025-09-20T23:41:11Z",
+      "updated_at": "2025-09-20T23:41:11Z"
+    },
+    {
+      "id": "log_8e46fdf7",
+      "patient_id": "pt_71faa002",
+      "recorded_by": "Dr Smith",
+      "log_date": "2025-09-20",
+      "mood": "anxious",
+      "eating": "reduced",
+      "pain_level": 6,
+      "diagnoses": [
+        "type2 diabetes"
+      ],
+      "story_notes": "Worried about work; prefers male doctors.",
+      "consent_obtained": true,
+      "visibility_scope": "authorised_only",
+      "created_at": "2025-09-20T23:41:11Z",
+      "updated_at": "2025-09-20T23:41:11Z"
+    }
+  ]
+}
