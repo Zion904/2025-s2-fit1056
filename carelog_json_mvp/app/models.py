@@ -5,7 +5,7 @@ CareLog models (simple constants + factory helpers).
 from datetime import datetime
 
 # Allowed values (you can extend later with team A)
-ALLOWED_MOODS = ["happy", "neutral", "sad", "anxious", "angry", "tired"]
+ALLOWED_MOODS = ["Happy", "Neutral", "Sad", "Anxious", "Angry", "Tired"]
 PAIN_MIN, PAIN_MAX = 0, 10
 
 def now_iso() -> str:
