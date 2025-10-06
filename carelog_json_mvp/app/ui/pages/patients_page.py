@@ -1,62 +1,89 @@
+from __future__ import annotations
 import streamlit as st
-from typing import Dict, Any
-from carelog_json_mvp.app.ui.components import patient_card, success, warn
+from typing import Dict, Any, List
+
 from carelog_json_mvp.app.ui.state import UiState
+from carelog_json_mvp.app.ui.state import ROLE_PATIENT
 from carelog_json_mvp.app.ui import api_adapter as api
 
-def _patient_form(default: Dict[str, Any] | None = None) -> Dict[str, Any] | None:
-    with st.form("patient_form", clear_on_submit=False):
-        name = st.text_input("Name", value=(default or {}).get("name", ""))
-        gender = st.selectbox("Gender", ["", "Male", "Female", "Other"],
-                              index=["","Male","Female","Other"].index((default or {}).get("gender","")))
-        age = st.number_input("Age", min_value=0, max_value=130, value=int((default or {}).get("age", 0)))
-        notes = st.text_area("Cultural notes", value=(default or {}).get("cultural_notes", ""))
+
+def _patient_card(p: Dict[str, Any]) -> None:
+    with st.container(border=True):
+        st.markdown(f"**{p.get('name','Unnamed')}** · ID: `{p.get('id','')}`")
+        age = p.get("age")
+        if age is not None:
+            st.caption(f"{age} yrs")
+        notes = (p.get("cultural_notes") or "").strip()
+        if notes:
+            st.write(notes)
+
+
+def render(ui: UiState) -> None:
+    st.subheader("Patients")
+
+    # Left: list all patients (or you can filter for patient role to only show self)
+    try:
+        patients = api.list_patients()  # <-- ensure your adapter exposes this
+    except Exception as e:
+        st.error(f"Failed to load patients: {e}")
+        patients = []
+
+    st.markdown("### All Patients")
+    if not patients:
+        st.info("No patients yet.")
+    else:
+        for p in patients:
+            _patient_card(p)
+
+    # Right: Create/Edit form (hidden for Patient role)
+    st.markdown("### Create / Edit")
+    if ui.is_patient():
+        st.info("As a Patient, this page is read-only. Please contact Care Staff for updates.")
+        return
+
+    with st.form("patient_form"):
+        name = st.text_input("Name", value="")
+        gender = st.selectbox("Gender", ["", "Male", "Female", "Other"], index=0)
+        age = st.number_input("Age", min_value=0, max_value=120, value=0, step=1)
+        notes = st.text_area("Cultural / Social notes (e.g., language, diet)", value="", height=120)
+
         submitted = st.form_submit_button("Save")
         if submitted:
-            if not name.strip():
-                st.warning("Name is required.")
-                st.stop()
-            return {
-                "patient_id": (default or {}).get("patient_id"),
+            payload = {
                 "name": name.strip(),
+                "age": int(age),
                 "gender": gender or None,
-                "age": int(age) if age else None,
-                "cultural_notes": notes.strip(),
+                "cultural_notes": notes,
             }
-    return None
-
-def render(ui: UiState):
-    st.caption("Editable for Admin / Care Staff. Patient role is read-only.")
-    can_edit = ui.role in ("Admin", "Care Staff")
-
-    cols = st.columns([2,1])
-    with cols[0]:
-        st.markdown("### All Patients")
-        patients = api.list_patients()
-        if not patients:
-            warn("No patients yet.")
-        else:
-            for p in patients:
-                patient_card(p)
-    with cols[1]:
-        if can_edit:
-            st.markdown("### Create / Edit")
-            data = _patient_form()
-            if data:
-                saved = api.upsert_patient(data)
-                pid = saved.get("patient_id") or saved.get("id")
-                success(f"Saved: {saved.get('name')} (ID={pid})")
-                st.rerun()
-        else:
-            st.info("Current role cannot edit.")
+            try:
+                # Replace with your actual adapter function if different
+                saved = api.create_or_update_patient(payload)
+                if saved:
+                    st.success("Saved.")
+                else:
+                    st.error("Save failed.")
+            except AttributeError:
+                # fallback if your adapter only has create_patient()
+                try:
+                    saved = api.create_patient(payload)
+                    if saved:
+                        st.success("Saved.")
+                    else:
+                        st.error("Save failed.")
+                except Exception as e:
+                    st.error(f"Error: {e}")
+            except Exception as e:
+                st.error(f"Error: {e}")
 
 if __name__ == "__main__":
     import streamlit as st
     from carelog_json_mvp.app.ui.state import UiState
 
-    # Reuse the same session-scoped UI state
+    st.set_page_config(page_title="CareLog · Patients", layout="wide")
+
+    # Share the same UI state across pages
     if "ui" not in st.session_state:
         st.session_state["ui"] = UiState()
 
-    # Render the same Patients view
+    # Render the same content as when called from the main app
     render(st.session_state["ui"])
